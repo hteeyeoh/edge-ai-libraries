@@ -22,7 +22,7 @@ x-chatqna-core-common: &chatqna-core-common
   # which can take several minutes on the first run. nginx waits for this check to pass
   # (see depends_on below), so clients never get 502 Bad Gateway from a half-started backend.
   healthcheck:
-    test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8888/health"]
+    test: [ "CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8888/health', timeout=8)" ]
     interval: 10s
     timeout: 5s
     retries: 5
@@ -71,6 +71,8 @@ services:
     build:
       context: ../
       dockerfile: docker/Dockerfile
+      args:
+        COPYLEFT_SOURCES: ${COPYLEFT_SOURCES:-false}
     devices:
       - /dev/dri:/dev/dri
       - "${NPU_DEVICE_PATH:-/dev/null}:${NPU_DEVICE_PATH:-/dev/null}"
@@ -83,6 +85,8 @@ services:
     build:
       context: ../
       dockerfile: docker/Dockerfile.ollama
+      args:
+        COPYLEFT_SOURCES: ${COPYLEFT_SOURCES:-false}
     environment:
       http_proxy: ${http_proxy}
       https_proxy: ${https_proxy}
