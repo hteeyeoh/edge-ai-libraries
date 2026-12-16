@@ -484,12 +484,13 @@ def test_encoder_compile_per_device(mocker):
 
     backend = openvino_backend.OpenVINOBackend()
     backend.cache_dir = "/cache"
+    emb_path = backend._ovms_model_path("org/emb", "NPU")
 
-    assert backend._encoder_kwargs("org/emb", "GPU") == {"device": "GPU", "compile": False}
-    assert backend._encoder_kwargs("org/emb", "NPU") == {
+    assert backend._encoder_kwargs("/cache/model", "GPU") == {"device": "GPU", "compile": False}
+    assert backend._encoder_kwargs(emb_path, "NPU") == {
         "device": "NPU",
         "compile": False,
-        "ov_config": {"CACHE_DIR": "/cache/org/emb/model_cache"},
+        "ov_config": {"CACHE_DIR": f"{emb_path}/model_cache"},
     }
 
     model = mocker.Mock(config=types.SimpleNamespace(max_position_embeddings=512))
@@ -514,11 +515,8 @@ def test_init_models_uses_genai_for_npu_llm(mocker):
     backend.llm_device = "NPU"
     backend.embedding_device = "CPU"
     backend.reranker_device = "CPU"
-    backend.huggingface_token = ""
-    backend.llm_npu_model_dir = "/cache/org/llm/npu"
-    mocker.patch.object(backend, "download_huggingface_model")
-    convert_model = mocker.patch.object(backend, "convert_model")
-    convert_npu = mocker.patch.object(backend, "convert_npu_llm")
+    backend.llm_model_id = "org/llm"
+    backend.llm_npu_model_dir = backend._ovms_model_path(backend.llm_model_id, backend.llm_device)
     mocker.patch.object(openvino_backend, "OpenVINOBgeEmbeddings")
     mocker.patch.object(openvino_backend, "OpenVINOReranker")
     hf_pipeline = mocker.patch.object(openvino_backend, "HuggingFacePipeline")
@@ -527,12 +525,10 @@ def test_init_models_uses_genai_for_npu_llm(mocker):
     _, llm, _ = backend.init_models()
 
     assert llm == "genai-llm"
-    convert_npu.assert_called_once_with(backend.llm_model_id, "/cache/org/llm/npu")
-    assert [c.args[2] for c in convert_model.call_args_list] == ["embedding", "reranker"]
     hf_pipeline.from_model_id.assert_not_called()
-    assert load.call_args.args == ("/cache/org/llm/npu", "NPU")
+    assert load.call_args.args == ("/cache/ovms_model/openvino_models/npu/int4/org/llm", "NPU")
     assert load.call_args.kwargs["max_prompt_tokens"] == 4096
-    assert load.call_args.kwargs["cache_dir"] == "/cache/org/llm/npu/model_cache"
+    assert load.call_args.kwargs["cache_dir"] == "/cache/ovms_model/openvino_models/npu/int4/org/llm/model_cache"
 
 
 def test_init_models_cpu_llm_skips_npu_export(mocker):
@@ -543,75 +539,27 @@ def test_init_models_cpu_llm_skips_npu_export(mocker):
     backend.llm_device = "CPU"
     backend.embedding_device = "CPU"
     backend.reranker_device = "CPU"
-    backend.huggingface_token = ""
-    mocker.patch.object(backend, "download_huggingface_model")
-    convert_model = mocker.patch.object(backend, "convert_model")
-    convert_npu = mocker.patch.object(backend, "convert_npu_llm")
     mocker.patch.object(openvino_backend, "OpenVINOBgeEmbeddings")
     mocker.patch.object(openvino_backend, "OpenVINOReranker")
-    mocker.patch.object(openvino_backend, "HuggingFacePipeline")
+    from_model = mocker.patch.object(openvino_backend.HuggingFacePipeline, "from_model_id")
 
     backend.init_models()
 
-    convert_npu.assert_not_called()
-    assert [c.args[2] for c in convert_model.call_args_list] == ["embedding", "reranker", "llm"]
+    assert from_model.call_args.kwargs["model_id"] == "/cache/ovms_model/openvino_models/cpu/int8/microsoft/Phi-3.5-mini-instruct"
 
 
-@pytest.fixture
-def export_mocks(mocker):
+def test_ovms_model_path_uses_expected_layout():
     from app import openvino_backend
 
-    mocker.patch.object(openvino_backend, "AutoTokenizer")
-    mocker.patch.object(openvino_backend, "convert_tokenizer", return_value=("tok", "detok"))
-    mocker.patch.object(openvino_backend.ov, "save_model")
-    return mocker.patch.object(openvino_backend.OVModelForCausalLM, "from_pretrained")
+    backend = openvino_backend.OpenVINOBackend()
+    backend.cache_dir = "/cache"
 
-
-def _touch(path, names):
-    path.mkdir(parents=True, exist_ok=True)
-    for name in names:
-        (path / name).write_text("")
-
-
-def test_convert_npu_llm_skips_existing_export(tmp_path, export_mocks):
-    from app import openvino_backend
-
-    _touch(tmp_path, openvino_backend._NPU_EXPORT_FILES)
-
-    openvino_backend.OpenVINOBackend().convert_npu_llm("org/llm", str(tmp_path))
-
-    export_mocks.assert_not_called()
-
-
-def test_convert_npu_llm_redoes_incomplete_export(tmp_path, export_mocks):
-    from app import openvino_backend
-
-    _touch(tmp_path, ["openvino_model.xml"])
-
-    openvino_backend.OpenVINOBackend().convert_npu_llm("org/llm", str(tmp_path))
-
-    export_mocks.assert_called_once()
-    export_mocks.return_value.save_pretrained.assert_called_once_with(str(tmp_path))
-
-
-def test_convert_model_ignores_npu_subdir(tmp_path, export_mocks):
-    from app import openvino_backend
-
-    _touch(tmp_path / "org" / "llm" / "npu", openvino_backend._NPU_EXPORT_FILES)
-
-    openvino_backend.OpenVINOBackend().convert_model("org/llm", str(tmp_path), "llm")
-
-    export_mocks.assert_called_once()
-
-
-def test_convert_model_skips_complete_export(tmp_path, export_mocks):
-    from app import openvino_backend
-
-    _touch(tmp_path / "org" / "llm", openvino_backend._OV_EXPORT_FILES)
-
-    openvino_backend.OpenVINOBackend().convert_model("org/llm", str(tmp_path), "llm")
-
-    export_mocks.assert_not_called()
+    assert backend._ovms_model_path("BAAI/bge-small-en-v1.5", "CPU") == \
+        "/cache/ovms_model/openvino_models/cpu/int8/BAAI/bge-small-en-v1.5"
+    assert backend._ovms_model_path("org/llm", "GPU.1") == \
+        "/cache/ovms_model/openvino_models/gpu.1/int4/org/llm"
+    assert backend._ovms_model_path("OpenVINO/phi-4-int8", "NPU") == \
+        "/cache/ovms_model/openvino_models/npu/int8/OpenVINO/phi-4-int8"
 
 
 def test_npu_lock_settles_between_jobs():

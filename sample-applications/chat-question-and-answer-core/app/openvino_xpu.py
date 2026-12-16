@@ -170,6 +170,7 @@ def make_static(model: Any, batch_size: int, seq_len: int) -> StaticBatchModel:
     model.compile()
 
     on_npu = str(getattr(model, "_device", "")).upper() == "NPU"
+    logger.info(f"Static batch model will use lock: {on_npu}")
     return StaticBatchModel(model, batch_size, lock=npu_lock if on_npu else None)
 
 

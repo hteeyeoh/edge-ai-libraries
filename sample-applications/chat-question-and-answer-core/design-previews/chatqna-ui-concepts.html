@@ -1,0 +1,1074 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Intel Corporation
+SPDX-License-Identifier: Apache-2.0
+-->
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ChatQnA</title>
+    <style>
+        :root {
+            --bg: #f2f6fd;
+            --panel: #ffffff;
+            --panel-soft: #eaf1fb;
+            --text: #182236;
+            --muted: #5b6b86;
+            --border: #d3ddec;
+            --accent: #0054ae;
+            --accent-2: #0071c5;
+            --ok: #0f9d58;
+            --warn: #c37f09;
+            --chip: #e7f0ff;
+            --shadow: 0 18px 38px rgba(9, 23, 48, 0.1);
+        }
+
+        [data-theme="dark"] {
+            --bg: #081124;
+            --panel: #121f37;
+            --panel-soft: #172947;
+            --text: #e8f0ff;
+            --muted: #9eb0d6;
+            --border: #2a4168;
+            --accent: #00c7fd;
+            --accent-2: #64bbff;
+            --ok: #41de8b;
+            --warn: #f2c067;
+            --chip: #18365a;
+            --shadow: 0 24px 44px rgba(0, 0, 0, 0.44);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Space Grotesk", "IBM Plex Sans", "Segoe UI", sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(900px 520px at 5% -20%, rgba(111, 185, 255, 0.2), transparent 58%),
+                radial-gradient(760px 480px at 95% -20%, rgba(12, 98, 196, 0.18), transparent 60%),
+                var(--bg);
+        }
+
+        .shell {
+            max-width: 1380px;
+            margin: 0 auto;
+            padding: 22px;
+        }
+
+        .hero {
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            background: linear-gradient(120deg, var(--panel), var(--panel-soft));
+            box-shadow: var(--shadow);
+            padding: 20px;
+            display: grid;
+            gap: 12px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(1.2rem, 2.4vw, 1.9rem);
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        button {
+            border: 1px solid var(--border);
+            background: var(--panel);
+            color: var(--text);
+            border-radius: 999px;
+            padding: 9px 13px;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button:hover {
+            border-color: var(--accent-2);
+        }
+
+        button.active {
+            border-color: var(--accent);
+            background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+        }
+
+        .layout {
+            margin-top: 18px;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            overflow: hidden;
+            background: var(--panel);
+            box-shadow: var(--shadow);
+        }
+
+        .chat-app-view {
+            display: grid;
+            grid-template-rows: 58px 1fr;
+            min-height: 670px;
+        }
+
+        .topbar {
+            border-bottom: 1px solid var(--border);
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            background: color-mix(in srgb, var(--panel-soft) 45%, var(--panel));
+        }
+
+        .brand-stack {
+            display: grid;
+            gap: 2px;
+        }
+
+        .brand-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+        }
+
+        .brand-subtitle {
+            font-size: 0.74rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .model-card {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 7px 10px;
+            background: var(--panel);
+        }
+
+        .model-name {
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .icon-btn {
+            border-radius: 10px;
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            display: grid;
+            place-items: center;
+        }
+
+        .icon-btn svg {
+            width: 17px;
+            height: 17px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.8;
+        }
+
+        .upload-btn {
+            border-radius: 10px;
+            background: color-mix(in srgb, var(--accent) 16%, var(--panel));
+            border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 11px;
+        }
+
+        .add-icon {
+            width: 18px;
+            height: 18px;
+            border-radius: 6px;
+            border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+            display: grid;
+            place-items: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+            line-height: 1;
+        }
+
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .chip {
+            border-radius: 999px;
+            padding: 5px 10px;
+            font-size: 0.75rem;
+            background: var(--chip);
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        .ok {
+            background: var(--ok);
+        }
+
+        .warn {
+            background: var(--warn);
+        }
+
+        .card {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            background: var(--panel);
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 290px 1fr 370px;
+            min-height: 610px;
+        }
+
+        .pane {
+            border-right: 1px solid var(--border);
+            padding: 12px;
+        }
+
+        .pane:last-child {
+            border-right: 0;
+        }
+
+        .thread-item {
+            border-radius: 10px;
+            margin-bottom: 8px;
+            border: 0;
+            background: transparent;
+            padding: 2px;
+            position: relative;
+        }
+
+        .thread-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .thread-main {
+            width: 100%;
+            text-align: left;
+            border: 0;
+            background: transparent;
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .thread-menu-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            padding: 0;
+            display: grid;
+            place-items: center;
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .thread-menu-btn:hover {
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .thread-menu {
+            position: absolute;
+            right: 6px;
+            top: 36px;
+            z-index: 12;
+            width: 150px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--panel);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .menu-item {
+            width: 100%;
+            border: 0;
+            border-bottom: 1px solid var(--border);
+            border-radius: 0;
+            text-align: left;
+            background: var(--panel);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+        }
+
+        .menu-item:last-child {
+            border-bottom: 0;
+        }
+
+        .menu-item:hover {
+            background: color-mix(in srgb, var(--panel-soft) 45%, var(--panel));
+        }
+
+        .menu-icon {
+            width: 16px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        .dialog-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.28);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 40;
+        }
+
+        .dialog-overlay.active {
+            display: flex;
+        }
+
+        .dialog-box {
+            width: min(420px, calc(100vw - 32px));
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--panel);
+            box-shadow: var(--shadow);
+            padding: 14px;
+        }
+
+        .dialog-title {
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .dialog-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .confirm-btn {
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .confirm-icon {
+            width: 16px;
+            text-align: center;
+        }
+
+        .rename-input {
+            width: 100%;
+            margin-top: 8px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background: var(--panel-soft);
+            color: var(--text);
+            padding: 9px 10px;
+            font: inherit;
+        }
+
+        .thread-item.active {
+            background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+        }
+
+        .chats-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .add-chat-btn {
+            border-radius: 9px;
+            padding: 6px 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .add-chat-plus {
+            width: 16px;
+            height: 16px;
+            border-radius: 5px;
+            border: 1px solid var(--border);
+            display: grid;
+            place-items: center;
+            font-size: 0.85rem;
+            line-height: 1;
+            font-weight: 700;
+        }
+
+        .thread-title {
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .thread-meta {
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+
+        .timeline {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: color-mix(in srgb, var(--panel-soft) 35%, var(--panel));
+            padding: 10px;
+            max-height: 440px;
+            overflow: auto;
+        }
+
+        .bubble {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px;
+            line-height: 1.35;
+        }
+
+        .bubble.user {
+            background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+        }
+
+        .chat-row {
+            display: grid;
+            grid-template-columns: 34px 1fr;
+            gap: 8px;
+            align-items: start;
+            margin-bottom: 8px;
+        }
+
+        .chat-row.user {
+            grid-template-columns: 1fr 34px;
+        }
+
+        .chat-row.user .bubble {
+            order: 1;
+        }
+
+        .chat-row.user .avatar {
+            order: 2;
+        }
+
+        .avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--panel-soft);
+            display: grid;
+            place-items: center;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+
+        .composer {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .composer-simple {
+            grid-template-columns: 1fr auto;
+        }
+
+        .composer input,
+        .composer textarea {
+            width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--panel-soft);
+            color: var(--text);
+            font: inherit;
+        }
+
+        .composer input {
+            padding: 10px;
+        }
+
+        .mini-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .mini-buttons button {
+            border-radius: 10px;
+            padding: 8px 10px;
+        }
+
+        .doc-list,
+        .ctx-list {
+            margin: 0;
+            padding-left: 18px;
+        }
+
+        .doc-list li,
+        .ctx-list li {
+            margin: 6px 0;
+        }
+
+        #c2-doc-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: grid;
+            gap: 6px;
+        }
+
+        .doc-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 0;
+        }
+
+        .doc-name {
+            font-size: 0.9rem;
+            overflow-wrap: anywhere;
+        }
+
+        .doc-remove-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            padding: 0;
+            display: grid;
+            place-items: center;
+            font-weight: 700;
+            line-height: 1;
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+        }
+
+        .doc-remove-btn:hover {
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .send-icon-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            padding: 0;
+            display: grid;
+            place-items: center;
+        }
+
+        .send-icon-btn svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        .bubble-sources {
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px dashed var(--border);
+            font-size: 0.76rem;
+            color: var(--muted);
+        }
+
+        .upload-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .upload-row button {
+            border-radius: 10px;
+        }
+
+        .empty-note {
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 1200px) {
+            .workspace {
+                grid-template-columns: 260px 1fr;
+            }
+
+            .workspace .pane:last-child {
+                grid-column: 1 / span 2;
+                border-top: 1px solid var(--border);
+            }
+
+        }
+
+        @media (max-width: 760px) {
+            .shell {
+                padding: 12px;
+            }
+
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+
+            .workspace .pane {
+                border-right: 0;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .composer {
+                grid-template-columns: 1fr;
+            }
+
+        }
+    </style>
+</head>
+
+<body data-theme="light">
+    <div class="shell">
+        <section class="hero">
+            <h1>ChatQnA</h1>
+            <div class="muted">
+                Interactive prototype for multi-turn chatbot flow with simpler UI: thread switching, chat bubbles,
+                and uploaded document lists with working upload actions.
+            </div>
+        </section>
+
+        <section class="layout">
+            <article id="chat-view" class="chat-app-view">
+                <header class="topbar">
+                    <div class="brand-stack">
+                        <div class="brand-title">Chat Question and Answer</div>
+                        <div class="brand-subtitle">Open Edge Platform</div>
+                    </div>
+                    <div class="top-actions">
+                        <button id="upload-doc-c2-btn" class="upload-btn"><span class="add-icon"
+                                aria-hidden="true">+</span><span>Add</span></button>
+                        <input id="upload-doc-c2-input" type="file" multiple style="display:none" />
+                        <div class="model-card">
+                            <span class="muted">Model</span>
+                            <span class="model-name">phi-3.5</span>
+                        </div>
+                        <button id="theme-toggle" class="icon-btn" aria-label="Switch to dark theme"
+                            title="Switch to dark theme">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="12" cy="12" r="4"></circle>
+                                <path
+                                    d="M12 2.5v2.3M12 19.2v2.3M4.5 12h2.3M17.2 12h2.3M5.9 5.9l1.6 1.6M16.5 16.5l1.6 1.6M5.9 18.1l1.6-1.6M16.5 7.5l1.6-1.6">
+                                </path>
+                            </svg>
+                        </button>
+                    </div>
+                </header>
+
+                <div class="workspace">
+                    <section class="pane">
+                        <div class="chats-header">
+                            <h3 style="margin:0;">Chats</h3>
+                            <button id="add-chat-btn" class="add-chat-btn"><span class="add-chat-plus"
+                                    aria-hidden="true">+</span><span>Add Chat</span></button>
+                        </div>
+                        <div id="chat-list"></div>
+                    </section>
+
+                    <section class="pane">
+                        <h3 id="thread-heading">Conversation - API behavior review</h3>
+                        <div id="timeline" class="timeline"></div>
+                        <div class="composer composer-simple">
+                            <input id="chat-input" type="text"
+                                placeholder="Type a follow-up to continue this multi-turn thread..." />
+                            <button id="send-turn" class="send-icon-btn" aria-label="Send message" title="Send message">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M3 20.5v-6.3l8.6-2.2L3 9.8V3.5L21 12z"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </section>
+
+                    <section class="pane">
+                        <h3>Uploaded Documents and Context</h3>
+                        <div class="empty-note" style="margin-bottom:10px;">Use the Add button in the top bar to add
+                            documents.</div>
+                        <div class="card" style="margin-bottom:10px;">
+                            <div class="muted" style="margin-bottom:6px;">Uploaded document list</div>
+                            <ul id="c2-doc-list" class="doc-list"></ul>
+                        </div>
+                    </section>
+                </div>
+            </article>
+        </section>
+    </div>
+
+    <div id="rename-dialog" class="dialog-overlay" role="dialog" aria-modal="true"
+        aria-labelledby="rename-dialog-title">
+        <div class="dialog-box">
+            <div id="rename-dialog-title" class="dialog-title">Rename chat</div>
+            <div class="muted">Enter a new chat title.</div>
+            <input id="rename-input" class="rename-input" type="text" maxlength="80" />
+            <div class="dialog-actions">
+                <button id="rename-cancel" class="confirm-btn"><span
+                        class="confirm-icon">x</span><span>Cancel</span></button>
+                <button id="rename-save" class="confirm-btn"><span
+                        class="confirm-icon">✓</span><span>Save</span></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="delete-dialog" class="dialog-overlay" role="dialog" aria-modal="true"
+        aria-labelledby="delete-dialog-title">
+        <div class="dialog-box">
+            <div id="delete-dialog-title" class="dialog-title">Delete chat</div>
+            <div id="delete-message" class="muted">Are you sure?</div>
+            <div class="dialog-actions">
+                <button id="delete-no" class="confirm-btn"><span class="confirm-icon">x</span><span>No</span></button>
+                <button id="delete-yes" class="confirm-btn"><span class="confirm-icon">✓</span><span>Yes</span></button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const themeToggle = document.getElementById("theme-toggle");
+            const body = document.body;
+
+            const threadData = {
+                t1: {
+                    title: "API behavior review",
+                    updated: "updated 2m ago",
+                    turns: [
+                        { role: "user", text: "Explain stream=true versus stream=false behavior." },
+                        { role: "assistant", text: "stream=true returns SSE tokens, stream=false returns standard JSON payload.", sources: ["api-reference.md", "docs/user-guide/api-reference.md"] },
+                        { role: "user", text: "Continue using an operator-friendly checklist." },
+                        { role: "assistant", text: "Checklist: validate /health, verify runtime endpoint set, then run /chat probes with and without streaming.", sources: ["api-reference.md", "docs/user-guide/get-started.md"] }
+                    ],
+                    docs: ["api-reference.md", "get-started.md", "release-notes-2025.md"]
+                },
+                t2: {
+                    title: "Deployment checklist",
+                    updated: "updated 11m ago",
+                    turns: [
+                        { role: "user", text: "What do I validate right after deployment?" },
+                        { role: "assistant", text: "Validate container health, docs endpoint, model endpoint, then run a smoke chat prompt.", sources: ["docs/user-guide/get-started.md", "docs/user-guide/api-reference.md"] },
+                        { role: "user", text: "Include rollback triggers." },
+                        { role: "assistant", text: "Rollback triggers: repeated 5xx on chat, failing health, or persistent doc ingestion failures.", sources: ["docs/user-guide/get-started.md"] }
+                    ],
+                    docs: ["get-started.md", "deploy-with-helm.md", "api-reference.md"]
+                },
+                t3: {
+                    title: "Model evaluation notes",
+                    updated: "updated 30m ago",
+                    turns: [
+                        { role: "user", text: "Compare two model responses on precision." },
+                        { role: "assistant", text: "Model A is concise but misses edge cases; Model B cites more sources and keeps constraints better.", sources: ["docs/user-guide/benchmarks.md"] },
+                        { role: "user", text: "Preserve this preference in future turns." },
+                        { role: "assistant", text: "Pinned memory updated: prefer citation completeness over brevity when confidence is moderate.", sources: ["model_config/openvino/meta-llama-llama-3.2-8B-config.yaml"] }
+                    ],
+                    docs: ["benchmarks.md", "model_config/openvino/meta-llama-llama-3.2-8B-config.yaml"]
+                },
+                t4: {
+                    title: "GPU diagnostics",
+                    updated: "updated 1h ago",
+                    turns: [
+                        { role: "user", text: "Why is GPU runtime not detected?" },
+                        { role: "assistant", text: "Check drivers first, then runtime profile and exposed device list endpoint.", sources: ["drivers/install_gpu_drivers.sh", "docs/user-guide/api-reference.md"] },
+                        { role: "user", text: "Give me shortest triage path." },
+                        { role: "assistant", text: "Run health, inspect /devices, validate container runtime access, then verify model load logs.", sources: ["docs/user-guide/api-reference.md", "drivers/install_gpu_drivers.sh"] }
+                    ],
+                    docs: ["drivers/install_gpu_drivers.sh", "api-reference.md"]
+                }
+            };
+
+            const chatOrder = ["t1", "t2", "t3", "t4"];
+            let openMenuThread = "";
+            let renameThread = "";
+            let deleteThread = "";
+            let newChatCount = 1;
+
+            let currentThread = "t1";
+
+            function escapeHtml(value) {
+                return value
+                    .replaceAll("&", "&amp;")
+                    .replaceAll("<", "&lt;")
+                    .replaceAll(">", "&gt;");
+            }
+
+            function renderChatList() {
+                const chatList = document.getElementById("chat-list");
+                chatList.innerHTML = chatOrder
+                    .filter((key) => key in threadData)
+                    .map((key) => {
+                        const chat = threadData[key];
+                        const isActive = key === currentThread;
+                        const isMenuOpen = key === openMenuThread;
+                        const menuHtml = isMenuOpen
+                            ? '<div class="thread-menu"><button class="menu-item" data-action="rename" data-thread="' + key + '"><span class="menu-icon">✎</span><span>Rename</span></button><button class="menu-item" data-action="delete" data-thread="' + key + '"><span class="menu-icon">🗑</span><span>Delete</span></button></div>'
+                            : "";
+
+                        return '<div class="thread-item ' + (isActive ? "active" : "") + '" data-thread="' + key + '">' +
+                            '<div class="thread-row">' +
+                            '<button class="thread-main" data-thread="' + key + '">' +
+                            '<div class="thread-title">' + escapeHtml(chat.title) + '</div>' +
+                            '<div class="thread-meta">' + escapeHtml(chat.updated || "updated just now") + '</div>' +
+                            '</button>' +
+                            '<button class="thread-menu-btn" data-thread="' + key + '" aria-label="Chat options" title="Chat options">⋮</button>' +
+                            '</div>' +
+                            menuHtml +
+                            '</div>';
+                    })
+                    .join("");
+            }
+
+            function renderThread() {
+                const data = threadData[currentThread];
+                const timeline = document.getElementById("timeline");
+                const heading = document.getElementById("thread-heading");
+                const docList = document.getElementById("c2-doc-list");
+
+                if (!data) {
+                    heading.textContent = "Conversation";
+                    timeline.innerHTML = '<div class="empty-note">No chats available. Create or keep at least one chat to continue.</div>';
+                    docList.innerHTML = "";
+                    return;
+                }
+
+                heading.textContent = "Conversation - " + data.title;
+                timeline.innerHTML = data.turns.length === 0
+                    ? '<div class="empty-note">Start this conversation by typing your first question.</div>'
+                    : data.turns
+                        .map((t) => {
+                            const role = t.role === "user" ? "user" : "assistant";
+                            const avatar = role === "user" ? "U" : "LLM";
+                            const sources = role === "assistant"
+                                ? '<div class="bubble-sources">Sources: ' + escapeHtml((t.sources && t.sources.length > 0) ? t.sources.join(", ") : "(pending)") + "</div>"
+                                : "";
+                            return '<div class="chat-row ' + role + '"><div class="avatar">' + avatar + '</div><div class="bubble ' + role + '">' + escapeHtml(t.text) + sources + "</div></div>";
+                        })
+                        .join("");
+
+                docList.innerHTML = data.docs
+                    .map((d, index) => {
+                        return '<li class="doc-row"><span class="doc-name">' + escapeHtml(d) + '</span><button class="doc-remove-btn" data-doc-index="' + index + '" aria-label="Remove document" title="Remove document">x</button></li>';
+                    })
+                    .join("");
+            }
+
+            function setNextActiveChatAfterDelete(deletedKey) {
+                if (currentThread !== deletedKey) return;
+                const remaining = chatOrder.filter((key) => key in threadData);
+                currentThread = remaining.length > 0 ? remaining[0] : "";
+            }
+
+            function addNewChat() {
+                const newKey = "n" + Date.now() + "_" + newChatCount;
+                const chatNumber = newChatCount;
+                newChatCount += 1;
+                threadData[newKey] = {
+                    title: "New chat " + chatNumber,
+                    updated: "updated now",
+                    turns: [],
+                    docs: []
+                };
+                chatOrder.unshift(newKey);
+                currentThread = newKey;
+                openMenuThread = "";
+                renderChatList();
+                renderThread();
+            }
+
+            function openRenameDialog(threadKey) {
+                const data = threadData[threadKey];
+                if (!data) return;
+                renameThread = threadKey;
+                const dialog = document.getElementById("rename-dialog");
+                const input = document.getElementById("rename-input");
+                input.value = data.title;
+                dialog.classList.add("active");
+                input.focus();
+                input.select();
+            }
+
+            function closeRenameDialog() {
+                renameThread = "";
+                document.getElementById("rename-dialog").classList.remove("active");
+            }
+
+            function openDeleteDialog(threadKey) {
+                const data = threadData[threadKey];
+                if (!data) return;
+                deleteThread = threadKey;
+                document.getElementById("delete-message").textContent = 'Are you sure you want to delete "' + data.title + '" chat?';
+                document.getElementById("delete-dialog").classList.add("active");
+            }
+
+            function closeDeleteDialog() {
+                deleteThread = "";
+                document.getElementById("delete-dialog").classList.remove("active");
+            }
+
+            const chatList = document.getElementById("chat-list");
+
+            chatList.addEventListener("click", (event) => {
+                event.stopPropagation();
+                const target = event.target;
+                if (!(target instanceof HTMLElement)) return;
+
+                const menuBtn = target.closest(".thread-menu-btn");
+                if (menuBtn instanceof HTMLElement) {
+                    const threadKey = menuBtn.getAttribute("data-thread") || "";
+                    openMenuThread = openMenuThread === threadKey ? "" : threadKey;
+                    renderChatList();
+                    return;
+                }
+
+                const menuAction = target.closest(".menu-item");
+                if (menuAction instanceof HTMLElement) {
+                    const action = menuAction.getAttribute("data-action");
+                    const threadKey = menuAction.getAttribute("data-thread") || "";
+                    openMenuThread = "";
+                    renderChatList();
+
+                    if (action === "rename") {
+                        openRenameDialog(threadKey);
+                    } else if (action === "delete") {
+                        openDeleteDialog(threadKey);
+                    }
+                    return;
+                }
+
+                const mainBtn = target.closest(".thread-main");
+                if (mainBtn instanceof HTMLElement) {
+                    const threadKey = mainBtn.getAttribute("data-thread");
+                    if (!threadKey || !(threadKey in threadData)) return;
+                    currentThread = threadKey;
+                    openMenuThread = "";
+                    renderChatList();
+                    renderThread();
+                }
+            });
+
+            document.addEventListener("click", (event) => {
+                const target = event.target;
+                if (!(target instanceof HTMLElement)) return;
+                const insideChatList = target.closest("#chat-list");
+                if (!insideChatList && openMenuThread) {
+                    openMenuThread = "";
+                    renderChatList();
+                }
+            });
+
+            document.getElementById("rename-save").addEventListener("click", () => {
+                if (!renameThread || !(renameThread in threadData)) {
+                    closeRenameDialog();
+                    return;
+                }
+                const input = document.getElementById("rename-input");
+                const value = input.value.trim();
+                if (value) {
+                    threadData[renameThread].title = value;
+                    threadData[renameThread].updated = "updated now";
+                }
+                closeRenameDialog();
+                renderChatList();
+                renderThread();
+            });
+
+            document.getElementById("rename-cancel").addEventListener("click", closeRenameDialog);
+
+            document.getElementById("delete-yes").addEventListener("click", () => {
+                if (deleteThread && deleteThread in threadData) {
+                    delete threadData[deleteThread];
+                    const idx = chatOrder.indexOf(deleteThread);
+                    if (idx >= 0) chatOrder.splice(idx, 1);
+                    setNextActiveChatAfterDelete(deleteThread);
+                }
+                closeDeleteDialog();
+                openMenuThread = "";
+                renderChatList();
+                renderThread();
+            });
+
+            document.getElementById("delete-no").addEventListener("click", closeDeleteDialog);
+
+            document.getElementById("rename-input").addEventListener("keydown", (event) => {
+                if (event.key === "Enter") {
+                    document.getElementById("rename-save").click();
+                }
+            });
+
+            document.getElementById("add-chat-btn").addEventListener("click", addNewChat);
+
+            document.getElementById("send-turn").addEventListener("click", () => {
+                const input = document.getElementById("chat-input");
+                const text = input.value.trim();
+                if (!text) return;
+                threadData[currentThread].turns.push({ role: "user", text });
+                renderThread();
+                input.value = "";
+            });
+
+            document.getElementById("upload-doc-c2-btn").addEventListener("click", () => {
+                document.getElementById("upload-doc-c2-input").click();
+            });
+
+            document.getElementById("upload-doc-c2-input").addEventListener("change", (event) => {
+                const files = Array.from(event.target.files || []);
+                if (files.length === 0) return;
+                files.forEach((file) => {
+                    threadData[currentThread].docs.push(file.name);
+                });
+                renderThread();
+                event.target.value = "";
+            });
+
+            document.getElementById("c2-doc-list").addEventListener("click", (event) => {
+                const target = event.target;
+                if (!(target instanceof HTMLElement)) return;
+                const button = target.closest(".doc-remove-btn");
+                if (!(button instanceof HTMLElement)) return;
+                const index = Number.parseInt(button.getAttribute("data-doc-index") || "-1", 10);
+                if (Number.isNaN(index) || index < 0) return;
+                threadData[currentThread].docs.splice(index, 1);
+                renderThread();
+            });
+
+            themeToggle.addEventListener("click", () => {
+                const isDark = body.getAttribute("data-theme") === "dark";
+                body.setAttribute("data-theme", isDark ? "light" : "dark");
+                themeToggle.setAttribute("aria-label", isDark ? "Switch to dark theme" : "Switch to light theme");
+                themeToggle.setAttribute("title", isDark ? "Switch to dark theme" : "Switch to light theme");
+            });
+
+            renderChatList();
+            renderThread();
+        })();
+    </script>
+</body>
+
+</html>
